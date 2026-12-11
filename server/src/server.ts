@@ -1,15 +1,36 @@
 import fastify from "fastify"
 import fastifyJwt from "@fastify/jwt"
+import cors from "@fastify/cors"
 import { DotenvConfigOptions } from "dotenv"
 import "reflect-metadata"
+import { validateEnv, env } from "../config/env"
+import { AppDataSourse } from "./db/data-source"
 
 const app = fastify({ logger: true })
 
 const start = async () => {
   try {
-    await app.listen({ port: 3000, host: "0.0.0.0" })
-    app.log.info("Server running")
+    validateEnv()
+
+    await app.register(cors, {
+      origin: true,
+      methods: ["GET", "POST", "PUT", "PATH", "DELETE", "OPTIONS"],
+      allowedHeaders: ["Content-Type", "Authorization"],
+    })
+
+    await app.register(fastifyJwt, {
+      secret: env.jwtSecret,
+    })
+
+    await AppDataSourse.initialize()
+    app.log.info('Database connected')
+
+    await app.listen({ port: env.port, host: env.host })
+    app.log.info(`Server running on PORT ${env.port}`)
   } catch (error) {
+    if (AppDataSourse.isInitialized) {
+      await AppDataSourse.destroy()
+    }
     app.log.error(error)
     process.exit(1)
   }
