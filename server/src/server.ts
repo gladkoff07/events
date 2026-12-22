@@ -8,6 +8,14 @@ import { AppDataSourse } from "./db/data-source"
 
 const app = fastify({ logger: true })
 
+app.decorate("authenticate", async function authenticate(request, reply) {
+  try {
+    await request.jwtVerify()
+  } catch (error) {
+    reply.code(401).send({ message: "Unauthorized" })
+  }
+})
+
 const start = async () => {
   try {
     validateEnv()
@@ -23,7 +31,7 @@ const start = async () => {
     })
 
     await AppDataSourse.initialize()
-    app.log.info('Database connected')
+    app.log.info("Database connected")
 
     await app.listen({ port: env.port, host: env.host })
     app.log.info(`Server running on PORT ${env.port}`)
